@@ -1,0 +1,79 @@
+# Xcode project for the two bundles SwiftPM can't make. Regenerate after edits: `xcodegen generate`
+name: Voltara
+options:
+  bundleIdPrefix: com.voltara
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  VoltaraCore:
+    path: .
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+targets:
+  Voltara:
+    type: application
+    platform: macOS
+    sources: [Sources/VoltaraApp]
+    dependencies:
+      - package: VoltaraCore
+      - target: VoltaraFS
+    entitlements:
+      path: App/Voltara.entitlements
+    info:
+      path: App/Voltara-Info.plist
+      properties:
+        CFBundleDisplayName: Voltara
+        LSApplicationCategoryType: public.app-category.utilities
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.voltara.app
+  VoltaraFS:
+    type: app-extension
+    platform: macOS
+    sources: [Sources/VoltaraFS]
+    dependencies:
+      - package: VoltaraCore
+      - sdk: FSKit.framework
+      - sdk: ExtensionFoundation.framework
+    entitlements:
+      path: App/VoltaraFS.entitlements
+    info:
+      path: App/VoltaraFS-Info.plist
+      properties:
+        CFBundleDisplayName: Voltara ext4
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.fskit.fsmodule
+          FSShortName: ext4
+          FSPersonalities:
+            ext4:
+              FSName: Linux ext2/3/4 (read-only)
+              FSSubType: 0
+          FSSupportsBlockResources: true
+          FSSupportsKernelOffloadedIO: false
+          FSSupportsServerURLs: false
+          FSVolumeAlwaysIgnoreOwnership: true
+          FSMediaTypes:   # which slices DiskArbitration offers to the module: GPT "Linux filesystem", MBR 0x83, whole disks without a table
+            0FC63DAF-8483-4772-8E79-3D69D8477DE4:
+              FSMediaProperties: { "Content Hint": 0FC63DAF-8483-4772-8E79-3D69D8477DE4, Leaf: true }
+              FSProbeOrder: 1000
+            Linux:
+              FSMediaProperties: { "Content Hint": Linux, Leaf: true }
+              FSProbeOrder: 1000
+            Partitionless:
+              FSMediaProperties: { Leaf: true, Whole: true }
+              FSProbeOrder: 4000
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.voltara.fskit
+schemes:
+  Voltara:
+    build:
+      targets: { Voltara: all }
+    run:
+      config: Debug

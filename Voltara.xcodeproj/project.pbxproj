@@ -1,0 +1,493 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		058F8E76F19E86F9C5C94A70 /* VoltaraFS.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A2332014197C76AECB62DAE1 /* VoltaraFS.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1B7DC7029C18EA4A383B00DF /* Ext4Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE0DB4ACF1FA62AA67EDB70 /* Ext4Extension.swift */; };
+		3C7D0292B5075A29D0B9637B /* VoltaraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABE3831375C382F3B7DBA507 /* VoltaraApp.swift */; };
+		8FBBF445A3BDA249D7552F96 /* VoltaraCore in Frameworks */ = {isa = PBXBuildFile; productRef = 52537494352AF1CB34BCF7AF /* VoltaraCore */; };
+		A702BC22D3B0DC5CA9505F7B /* Ext4FileSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 187FE26E3FF4BF1BE097E362 /* Ext4FileSystem.swift */; };
+		AE508C57EDC8A64F8626F90F /* VoltaraCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6245EFB57E43A80294A716A2 /* VoltaraCore */; };
+		BC191898FA3D951CDA2AEE34 /* FSKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9555F545AFF0C05EAA0DBBC1 /* FSKit.framework */; };
+		F0E8C72A28C1BCB41269D5E9 /* ExtensionFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04795CB874963AF01AA02C9A /* ExtensionFoundation.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		52BDCA49EBB187F517E6A11B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 43CA6293743CD77F917621D9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 986DAC915B4660BD8256E618;
+			remoteInfo = VoltaraFS;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		45F6A8A576E6F6FF8AA2FB24 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				058F8E76F19E86F9C5C94A70 /* VoltaraFS.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		01CFF5A9B4C69332DCEB5DCD /* Voltara.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Voltara.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		04795CB874963AF01AA02C9A /* ExtensionFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ExtensionFoundation.framework; path = System/Library/Frameworks/ExtensionFoundation.framework; sourceTree = SDKROOT; };
+		187FE26E3FF4BF1BE097E362 /* Ext4FileSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ext4FileSystem.swift; sourceTree = "<group>"; };
+		5CE0DB4ACF1FA62AA67EDB70 /* Ext4Extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ext4Extension.swift; sourceTree = "<group>"; };
+		8B42ED9AC9A6CE7CBFF965FF /* voltara_disk_for_mac */ = {isa = PBXFileReference; lastKnownFileType = folder; name = voltara_disk_for_mac; path = .; sourceTree = SOURCE_ROOT; };
+		9555F545AFF0C05EAA0DBBC1 /* FSKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FSKit.framework; path = System/Library/Frameworks/FSKit.framework; sourceTree = SDKROOT; };
+		A2332014197C76AECB62DAE1 /* VoltaraFS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VoltaraFS.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		ABE3831375C382F3B7DBA507 /* VoltaraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltaraApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0FA86DACD63D5B4876AF2FD7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8FBBF445A3BDA249D7552F96 /* VoltaraCore in Frameworks */,
+				BC191898FA3D951CDA2AEE34 /* FSKit.framework in Frameworks */,
+				F0E8C72A28C1BCB41269D5E9 /* ExtensionFoundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5DF7EB8388FECB55BC7E3D6E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AE508C57EDC8A64F8626F90F /* VoltaraCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1C8C117F65C309E71591B374 = {
+			isa = PBXGroup;
+			children = (
+				46BC6DD3270883F5FDBADAB2 /* Packages */,
+				E3B620CC701AE8271621C9DD /* Sources */,
+				D9F1770F8429A47BF1093A87 /* Frameworks */,
+				EA69EF40054D51B2FAADE09A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		28E7591D2D64945859BD7B6B /* VoltaraApp */ = {
+			isa = PBXGroup;
+			children = (
+				ABE3831375C382F3B7DBA507 /* VoltaraApp.swift */,
+			);
+			path = VoltaraApp;
+			sourceTree = "<group>";
+		};
+		46BC6DD3270883F5FDBADAB2 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				8B42ED9AC9A6CE7CBFF965FF /* voltara_disk_for_mac */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		D9D967BB318348F9F40E43E1 /* VoltaraFS */ = {
+			isa = PBXGroup;
+			children = (
+				5CE0DB4ACF1FA62AA67EDB70 /* Ext4Extension.swift */,
+				187FE26E3FF4BF1BE097E362 /* Ext4FileSystem.swift */,
+			);
+			path = VoltaraFS;
+			sourceTree = "<group>";
+		};
+		D9F1770F8429A47BF1093A87 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				04795CB874963AF01AA02C9A /* ExtensionFoundation.framework */,
+				9555F545AFF0C05EAA0DBBC1 /* FSKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		E3B620CC701AE8271621C9DD /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				28E7591D2D64945859BD7B6B /* VoltaraApp */,
+				D9D967BB318348F9F40E43E1 /* VoltaraFS */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		EA69EF40054D51B2FAADE09A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				01CFF5A9B4C69332DCEB5DCD /* Voltara.app */,
+				A2332014197C76AECB62DAE1 /* VoltaraFS.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		986DAC915B4660BD8256E618 /* VoltaraFS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FB0756A9751864C8EADE7C36 /* Build configuration list for PBXNativeTarget "VoltaraFS" */;
+			buildPhases = (
+				1798009A71006C66FCAC27FF /* Sources */,
+				0FA86DACD63D5B4876AF2FD7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VoltaraFS;
+			packageProductDependencies = (
+				52537494352AF1CB34BCF7AF /* VoltaraCore */,
+			);
+			productName = VoltaraFS;
+			productReference = A2332014197C76AECB62DAE1 /* VoltaraFS.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A32734983A12DAB318457CF9 /* Voltara */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D4169D84925CC8B4855A12AE /* Build configuration list for PBXNativeTarget "Voltara" */;
+			buildPhases = (
+				DF7EC219D1FCEC262CA81558 /* Sources */,
+				5DF7EB8388FECB55BC7E3D6E /* Frameworks */,
+				45F6A8A576E6F6FF8AA2FB24 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4C80B290B8E71AFA757E5E4B /* PBXTargetDependency */,
+			);
+			name = Voltara;
+			packageProductDependencies = (
+				6245EFB57E43A80294A716A2 /* VoltaraCore */,
+			);
+			productName = Voltara;
+			productReference = 01CFF5A9B4C69332DCEB5DCD /* Voltara.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		43CA6293743CD77F917621D9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					986DAC915B4660BD8256E618 = {
+						ProvisioningStyle = Automatic;
+					};
+					A32734983A12DAB318457CF9 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 0E7735E6072FDBED5A9F1396 /* Build configuration list for PBXProject "Voltara" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 1C8C117F65C309E71591B374;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B2842BAD00684EB011340C91 /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EA69EF40054D51B2FAADE09A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A32734983A12DAB318457CF9 /* Voltara */,
+				986DAC915B4660BD8256E618 /* VoltaraFS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1798009A71006C66FCAC27FF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1B7DC7029C18EA4A383B00DF /* Ext4Extension.swift in Sources */,
+				A702BC22D3B0DC5CA9505F7B /* Ext4FileSystem.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DF7EC219D1FCEC262CA81558 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3C7D0292B5075A29D0B9637B /* VoltaraApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4C80B290B8E71AFA757E5E4B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 986DAC915B4660BD8256E618 /* VoltaraFS */;
+			targetProxy = 52BDCA49EBB187F517E6A11B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		36235C8CE94098CB2E88C288 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Voltara.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = "App/Voltara-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.voltara.app;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		3D0F9901AF86B4A3474AE72F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = App/VoltaraFS.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = "App/VoltaraFS-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.voltara.fskit;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		7A4054C2503576689BA417F0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		8D563A75349B5831697D6571 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = App/VoltaraFS.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = "App/VoltaraFS-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.voltara.fskit;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		B0119E05AB6C8B3C50023BB1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Voltara.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = "App/Voltara-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.voltara.app;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		B83EF593A7D7375ED1264CE7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0E7735E6072FDBED5A9F1396 /* Build configuration list for PBXProject "Voltara" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B83EF593A7D7375ED1264CE7 /* Debug */,
+				7A4054C2503576689BA417F0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D4169D84925CC8B4855A12AE /* Build configuration list for PBXNativeTarget "Voltara" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				36235C8CE94098CB2E88C288 /* Debug */,
+				B0119E05AB6C8B3C50023BB1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FB0756A9751864C8EADE7C36 /* Build configuration list for PBXNativeTarget "VoltaraFS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3D0F9901AF86B4A3474AE72F /* Debug */,
+				8D563A75349B5831697D6571 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B2842BAD00684EB011340C91 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		52537494352AF1CB34BCF7AF /* VoltaraCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VoltaraCore;
+		};
+		6245EFB57E43A80294A716A2 /* VoltaraCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VoltaraCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 43CA6293743CD77F917621D9 /* Project object */;
+}
