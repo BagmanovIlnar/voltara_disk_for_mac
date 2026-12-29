@@ -21,7 +21,7 @@ Voltara.app ── launcher (SwiftUI) ──► VoltaraFS.appex ──► FSKit 
 
 - macOS **26** или новее (для запуска приложения и модуля; монтирование из приложения — **27**).
 - Для CLI и проверок достаточно Command Line Tools (Swift 6).
-- Для приложения и модуля — **Xcode** с SDK macOS 26+ и подпись разработкой: entitlements `com.apple.developer.fskit.*` restricted, ad-hoc не подходит. Если Xcode не даст capability для вашей команды — нужен платный Apple Developer Program (не проверено).
+- Для приложения и модуля — **Xcode** с SDK macOS 26+ и подпись с entitlements `com.apple.developer.fskit.*`. Они restricted: Xcode выдаёт их только платному Apple Developer Program (Personal Team — нет, это видно в `DVTPortalCachedPortalCapabilities.json`). Без программы — «план B» ниже (SIP off + AMFI off).
 - Для сборки тестовых образов — `e2fsprogs` (`brew install e2fsprogs`), только разработчикам.
 
 ## Запуск
@@ -46,12 +46,21 @@ xcodegen generate
 open Voltara.xcodeproj
 ```
 
-1. Xcode → Settings → Accounts → добавить Apple ID (Personal Team; если Xcode не выдаст профиль с entitlement `fskit.fsmodule` — нужен платный Apple Developer Program).
-2. В обоих таргетах (**Voltara** и **VoltaraFS**) → Signing & Capabilities → выбрать Team.
-3. Run (scheme `Voltara`). Приложение установится вместе с модулем. Без команды Xcode не соберёт: «requires a provisioning profile»; ad-hoc-подпись (`Sign to Run Locally`) вырезает restricted entitlements, и система модуль не регистрирует.
+1. В обоих таргетах (**Voltara** и **VoltaraFS**) → Signing & Capabilities → выбрать Team из платной программы. Без неё Xcode не соберёт: «requires a provisioning profile»; ad-hoc «Sign to Run Locally» вырезает restricted entitlements, и система модуль не регистрирует.
+2. Run (scheme `Voltara`). Приложение установится вместе с модулем.
 3. Включить модуль: **System Settings → General → Login Items & Extensions → File System Extensions → Voltara ext4** (кнопка «Module settings» в приложении открывает этот раздел).
 4. **Open image…** → выбрать `.img` с ext-разделом (или целым диском). Приложение прикрепит образ (`diskutil image attach --noMount`) и смонтирует каждый ext slice только на чтение; Finder откроется. Физический диск с разделом «Linux filesystem» (GPT) или типом 0x83 (MBR) должен монтироваться автоматически — это проверяется в шаге 0 `plan.md`.
 5. Eject — свайпом в списке (то же, что `diskutil unmount`); образ потом отсоединить: `diskutil eject /dev/diskN`.
+
+### Без Apple Developer Program (план B — только своя дев-машина)
+
+Entitlement модуля restricted, поэтому система должна перестать проверять подписи:
+1. Recovery (удерживать кнопку питания при включении → Options) → Utilities → Startup Security Configuration → **Reduced Security**.
+2. Снова Recovery → Utilities → Terminal → `csrutil disable` → перезагрузка.
+3. `sudo nvram boot-args="amfi_get_out_of_my_way=0x1"` → перезагрузка.
+4. `sh Tools/planb.sh` — собирает без подписи, ставит ad-hoc-подпись с entitlements (внутри appex, снаружи приложение), запускает приложение, прикрепляет `Tests/Fixtures/ext4.img` и печатает лог `fskitd`.
+
+Пока так — SIP и AMFI выключены для всей системы. Откат: `sudo nvram -d boot-args`, Recovery → `csrutil enable` → Full Security.
 
 Том всегда read-only, владелец файлов игнорируется (`FSVolumeAlwaysIgnoreOwnership`) — всё читается от текущего пользователя.
 

@@ -50,12 +50,13 @@ plan.md
 - Command Line Tools: нет XCTest/swift-testing, нет SwiftUI-макросов (`@State`, `@Observable`) → приложение на `ObservableObject`/`@StateObject`, проверки самописные. С Xcode можно вернуть.
 - `mke2fs -d` не строит htree-каталоги → htree проверен синтетикой; для настоящего нужен Linux.
 - Xcode 27: таргет модуля — `extensionkit-extension` (кладёт appex в `Contents/Extensions/`; `app-extension` даёт предупреждение и PlugIns). Идентификатор appex обязан начинаться с идентификатора приложения: `com.voltara.app.VoltaraFS`. XcodeGen перезаписывает файл entitlements — ключи задаются в `project.yml` (`entitlements.properties`).
+- Personal Team не хватает: в `DVTPortalCachedPortalCapabilities.json` FSKit Module/Mounter имеют `validTeamTypes` = APPLE_DEVELOPER_PROGRAM / ENTERPRISE; бесплатная XCODE_FREE_PROGRAM получает 11 из 216 capabilities. Ядро (лог `mac_vnode_check_signature`): «Code has restricted entitlements, but the validation of its code signature failed» — то, что снимает `amfi_get_out_of_my_way=1`.
 - Без команды разработки тупик: restricted entitlements → «requires a provisioning profile»; ad-hoc «Sign to Run Locally» вырезает entitlement, и pkd модуль не регистрирует («Unable to get teamId»). `hdiutil attach` на 27 deprecated → приложение использует `diskutil image attach --noMount --plist` (тот же `system-entities[].dev-entry`, но без `/dev/`).
 - Проверено по логу: DiskArbitration для образа без таблицы («Partitionless») предлагает модулям, у которых есть `Partitionless` в `FSMediaTypes` (пробовали exfat и msdos) — наша запись в `FSMediaTypes` нужна именно для этого.
 
 ## Порядок
 
-0. **Скелет — код готов, собирается Xcode 27.3 без предупреждений; ждёт Apple ID в Xcode.** `xcodegen generate` → `open Voltara.xcodeproj` → выбрать Team в обоих таргетах → Run. Отвечает на вопросы:
+0. **Скелет — код готов, собирается Xcode 27.3 без предупреждений; ждёт подпись.** Платная программа: `xcodegen generate` → `open Voltara.xcodeproj` → Team в обоих таргетах → Run. Без неё — план B: Reduced Security + `csrutil disable` + `boot-args amfi_get_out_of_my_way=0x1`, затем `sh Tools/planb.sh` (ad-hoc с entitlements). Отвечает на вопросы:
    1. Запускается ли модуль вообще (System Settings → File System Extensions показывает «Voltara ext4» enabled?) — если capability недоступен для команды, нужен платный Apple Developer Program.
    2. «Open image…» в приложении на `Tests/Fixtures/ext4.img` (whole-disk, без таблицы): срабатывает ли `mountSingleVolume` с `FSPathURLResource("/dev/diskN")` и доходит ли до `probeResource` → `/Volumes/voltara/hello.txt`.
    3. Образ с GPT-таблицей (`hdiutil create -layout GPT` + `dd` ext4.img в slice): монтируется ли slice автоматически через DiskArbitration (`hdiutil attach` без `-nomount`) — тогда приложению останется только `attach`.
