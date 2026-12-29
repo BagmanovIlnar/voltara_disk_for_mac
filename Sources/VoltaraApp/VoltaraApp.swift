@@ -11,7 +11,7 @@ struct VoltaraApp: App {
 // ponytail: ObservableObject, not @Observable: Command Line Tools ship no SwiftUI/Observation macro plugins; Xcode can switch it back
 @MainActor
 final class Model: ObservableObject {
-    static let moduleID = "com.voltara.fskit"
+    static let moduleID = Bundle.main.bundleIdentifier! + ".VoltaraFS"   // appex id = app id + suffix, see project.yml
 
     struct Volume: Identifiable { let url: URL; var id: URL { url } }
     @Published var volumes: [Volume] = []
@@ -40,14 +40,14 @@ final class Model: ObservableObject {
         moduleEnabled = (try? await FSClient.shared.installedExtensions)?.first { $0.bundleIdentifier == Self.moduleID }?.isEnabled
     }
 
-    /// Image → `hdiutil attach -nomount` → FSKit mounts every ext slice.
+    /// Image → `diskutil image attach --noMount` (hdiutil is deprecated on 27) → FSKit mounts every ext slice.
     func openImage(_ url: URL) async {
         status = "Attaching \(url.lastPathComponent)…"
         do {
-            let out = try hdiutil(["attach", "-nomount", "-plist", url.path])
+            let out = try shell("/usr/sbin/diskutil", ["image", "attach", "--noMount", "--plist", url.path])
             let entities = (try PropertyListSerialization.propertyList(from: out, format: nil) as? [String: Any])?["system-entities"] as? [[String: Any]] ?? []
-            let devices = entities.compactMap { $0["dev-entry"] as? String }
-            guard !devices.isEmpty else { throw POSIXError(.ENODEV, userInfo: [NSLocalizedDescriptionKey: "no devices from hdiutil"]) }
+            let devices = entities.compactMap { $0["dev-entry"] as? String }.map { "/dev/" + $0.split(separator: "/").last! }
+            guard !devices.isEmpty else { throw POSIXError(.ENODEV, userInfo: [NSLocalizedDescriptionKey: "no devices from diskutil"]) }
             guard #available(macOS 27, *) else { throw POSIXError(.ENOTSUP, userInfo: [NSLocalizedDescriptionKey: "mounting from the app needs macOS 27; use Disk Utility"]) }
             var mounted = 0
             for dev in devices {
@@ -71,8 +71,6 @@ final class Model: ObservableObject {
         catch { status = "\(error)" }
         refresh()
     }
-
-    func hdiutil(_ args: [String]) throws -> Data { try shell("/usr/bin/hdiutil", args) }
 
     func shell(_ tool: String, _ args: [String]) throws -> Data {
         let p = Process(); p.executableURL = URL(fileURLWithPath: tool); p.arguments = args

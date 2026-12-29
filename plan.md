@@ -49,10 +49,13 @@ plan.md
 - V1-протоколы (`FSVolume.Operations`, `ReadWriteOperations`, `PathConfOperations`, `FSUnaryFileSystemOperations`, `FSManageableResourceMaintenanceOperations`) помечены deprecated в 27, но Apple-модули на 27.2 собраны на них. `startCheck` обязателен: без «пройденной проверки» блочное устройство не монтируется.
 - Command Line Tools: нет XCTest/swift-testing, нет SwiftUI-макросов (`@State`, `@Observable`) → приложение на `ObservableObject`/`@StateObject`, проверки самописные. С Xcode можно вернуть.
 - `mke2fs -d` не строит htree-каталоги → htree проверен синтетикой; для настоящего нужен Linux.
+- Xcode 27: таргет модуля — `extensionkit-extension` (кладёт appex в `Contents/Extensions/`; `app-extension` даёт предупреждение и PlugIns). Идентификатор appex обязан начинаться с идентификатора приложения: `com.voltara.app.VoltaraFS`. XcodeGen перезаписывает файл entitlements — ключи задаются в `project.yml` (`entitlements.properties`).
+- Без команды разработки тупик: restricted entitlements → «requires a provisioning profile»; ad-hoc «Sign to Run Locally» вырезает entitlement, и pkd модуль не регистрирует («Unable to get teamId»). `hdiutil attach` на 27 deprecated → приложение использует `diskutil image attach --noMount --plist` (тот же `system-entities[].dev-entry`, но без `/dev/`).
+- Проверено по логу: DiskArbitration для образа без таблицы («Partitionless») предлагает модулям, у которых есть `Partitionless` в `FSMediaTypes` (пробовали exfat и msdos) — наша запись в `FSMediaTypes` нужна именно для этого.
 
 ## Порядок
 
-0. **Скелет — код готов, ждёт Xcode.** `xcodegen generate` → `open Voltara.xcodeproj` → выбрать Team в обоих таргетах → Run. Отвечает на вопросы:
+0. **Скелет — код готов, собирается Xcode 27.3 без предупреждений; ждёт Apple ID в Xcode.** `xcodegen generate` → `open Voltara.xcodeproj` → выбрать Team в обоих таргетах → Run. Отвечает на вопросы:
    1. Запускается ли модуль вообще (System Settings → File System Extensions показывает «Voltara ext4» enabled?) — если capability недоступен для команды, нужен платный Apple Developer Program.
    2. «Open image…» в приложении на `Tests/Fixtures/ext4.img` (whole-disk, без таблицы): срабатывает ли `mountSingleVolume` с `FSPathURLResource("/dev/diskN")` и доходит ли до `probeResource` → `/Volumes/voltara/hello.txt`.
    3. Образ с GPT-таблицей (`hdiutil create -layout GPT` + `dd` ext4.img в slice): монтируется ли slice автоматически через DiskArbitration (`hdiutil attach` без `-nomount`) — тогда приложению останется только `attach`.

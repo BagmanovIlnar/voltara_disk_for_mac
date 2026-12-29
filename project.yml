@@ -25,6 +25,8 @@ targets:
       - target: VoltaraFS
     entitlements:
       path: App/Voltara.entitlements
+      properties:
+        com.apple.developer.fskit.mount: true
     info:
       path: App/Voltara-Info.plist
       properties:
@@ -34,7 +36,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.voltara.app
   VoltaraFS:
-    type: app-extension
+    type: extensionkit-extension
     platform: macOS
     sources: [Sources/VoltaraFS]
     dependencies:
@@ -43,6 +45,8 @@ targets:
       - sdk: ExtensionFoundation.framework
     entitlements:
       path: App/VoltaraFS.entitlements
+      properties:
+        com.apple.developer.fskit.fsmodule: true
     info:
       path: App/VoltaraFS-Info.plist
       properties:
@@ -70,7 +74,7 @@ targets:
               FSProbeOrder: 4000
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.voltara.fskit
+        PRODUCT_BUNDLE_IDENTIFIER: com.voltara.app.VoltaraFS   # Xcode: an appex id must be prefixed with the app's
 schemes:
   Voltara:
     build:

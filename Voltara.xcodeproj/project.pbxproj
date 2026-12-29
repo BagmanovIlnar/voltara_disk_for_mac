@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		058F8E76F19E86F9C5C94A70 /* VoltaraFS.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A2332014197C76AECB62DAE1 /* VoltaraFS.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1B7DC7029C18EA4A383B00DF /* Ext4Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE0DB4ACF1FA62AA67EDB70 /* Ext4Extension.swift */; };
+		20D070781444B7095F5348F8 /* VoltaraFS.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = A2332014197C76AECB62DAE1 /* VoltaraFS.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3C7D0292B5075A29D0B9637B /* VoltaraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABE3831375C382F3B7DBA507 /* VoltaraApp.swift */; };
 		8FBBF445A3BDA249D7552F96 /* VoltaraCore in Frameworks */ = {isa = PBXBuildFile; productRef = 52537494352AF1CB34BCF7AF /* VoltaraCore */; };
 		A702BC22D3B0DC5CA9505F7B /* Ext4FileSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 187FE26E3FF4BF1BE097E362 /* Ext4FileSystem.swift */; };
@@ -28,15 +28,15 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		45F6A8A576E6F6FF8AA2FB24 /* Embed Foundation Extensions */ = {
+		06B981BD2EE3C38DF9AADE7D /* Embed ExtensionKit Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
 			files = (
-				058F8E76F19E86F9C5C94A70 /* VoltaraFS.appex in Embed Foundation Extensions */,
+				20D070781444B7095F5348F8 /* VoltaraFS.appex in Embed ExtensionKit Extensions */,
 			);
-			name = "Embed Foundation Extensions";
+			name = "Embed ExtensionKit Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -48,7 +48,7 @@
 		5CE0DB4ACF1FA62AA67EDB70 /* Ext4Extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ext4Extension.swift; sourceTree = "<group>"; };
 		8B42ED9AC9A6CE7CBFF965FF /* voltara_disk_for_mac */ = {isa = PBXFileReference; lastKnownFileType = folder; name = voltara_disk_for_mac; path = .; sourceTree = SOURCE_ROOT; };
 		9555F545AFF0C05EAA0DBBC1 /* FSKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FSKit.framework; path = System/Library/Frameworks/FSKit.framework; sourceTree = SDKROOT; };
-		A2332014197C76AECB62DAE1 /* VoltaraFS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VoltaraFS.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2332014197C76AECB62DAE1 /* VoltaraFS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = VoltaraFS.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		ABE3831375C382F3B7DBA507 /* VoltaraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltaraApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -156,7 +156,7 @@
 			);
 			productName = VoltaraFS;
 			productReference = A2332014197C76AECB62DAE1 /* VoltaraFS.appex */;
-			productType = "com.apple.product-type.app-extension";
+			productType = "com.apple.product-type.extensionkit-extension";
 		};
 		A32734983A12DAB318457CF9 /* Voltara */ = {
 			isa = PBXNativeTarget;
@@ -164,7 +164,7 @@
 			buildPhases = (
 				DF7EC219D1FCEC262CA81558 /* Sources */,
 				5DF7EB8388FECB55BC7E3D6E /* Frameworks */,
-				45F6A8A576E6F6FF8AA2FB24 /* Embed Foundation Extensions */,
+				06B981BD2EE3C38DF9AADE7D /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
@@ -273,9 +273,8 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
-					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.voltara.fskit;
+				PRODUCT_BUNDLE_IDENTIFIER = com.voltara.app.VoltaraFS;
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -349,9 +348,8 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
-					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.voltara.fskit;
+				PRODUCT_BUNDLE_IDENTIFIER = com.voltara.app.VoltaraFS;
 				SDKROOT = macosx;
 			};
 			name = Release;
