@@ -33,6 +33,13 @@ let tests: [(String, () throws -> Void)] = [
     ("garbageAndCorruption", garbageAndCorruption),
     ("alignedDevicePath", alignedDevicePath),
     ("volumeGlue", volumeGlue),
+    ("writerExt4", writerExt4),
+    ("writerExt3", writerExt3),
+    ("journalReplay", journalReplay),
+    ("journalCsum3", journalCsum3),
+    ("writerIndexedDirectory", writerIndexedDirectory),
+    ("writerCrashAfterCommit", writerCrashAfterCommit),
+    ("volumeWrite", volumeWrite),
 ]
 
 // MARK: - real images (mke2fs, see Fixtures/make.sh)
@@ -224,6 +231,272 @@ func alignedDevicePath() throws {
 
 // MARK: - run
 
+
+// MARK: - FSKit glue (everything that works without fskitd)
+
+func volumeGlue() throws {
+    let volume = try Ext4Volume(device: try FileBlockDevice(path: fixtures.appendingPathComponent("ext4.img").path), writable: false)
+    ok(volume.writer == nil, "read-only resource → read-only volume")
+    let rw = try Ext4Volume(device: try FileBlockDevice(path: try tmpCopy("ext4.img"), writable: true), writable: true)
+    ok(rw.writer != nil, "writable resource → writer")
+
+    eq(volume.name.string, "voltara", "volume name")
+    eq(volume.volumeStatistics.totalBlocks, 2048, "statfs blocks")
+    eq(volume.volumeStatistics.blockSize, 4096, "statfs block size")
+    ok(volume.supportedVolumeCapabilities.supportsSymbolicLinks && volume.supportedVolumeCapabilities.caseFormat == .sensitive, "capabilities")
+    eq(volume.maximumNameLength, 255, "pathconf name length")
+}
+
+// MARK: - writer (e2fsck is the oracle: a clean file system exits 0 with nothing to fix)
+
+let e2fsck = "/opt/homebrew/opt/e2fsprogs/sbin/e2fsck"
+let bs4: UInt64 = 4096
+
+func tmpCopy(_ name: String) throws -> String {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("voltara-test")
+    try FileManager.default.createDirectory(atPath: dir.path, withIntermediateDirectories: true)
+    let dst = dir.appendingPathComponent(UUID().uuidString + "-" + name).path
+    try FileManager.default.copyItem(atPath: fixtures.appendingPathComponent(name).path, toPath: dst)
+    return dst
+}
+
+func run(_ tool: String, _ args: [String]) -> (code: Int, out: String) {
+    let p = Process(); p.executableURL = URL(fileURLWithPath: tool); p.arguments = args
+    let out = Pipe(); p.standardOutput = out; p.standardError = out
+    do { try p.run() } catch { return (-1, "cannot run \(tool)") }
+    let data = out.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+    return (Int(p.terminationStatus), String(decoding: data, as: UTF8.self))
+}
+
+func fsckClean(_ image: String, _ what: String, line: UInt = #line) {
+    guard FileManager.default.fileExists(atPath: e2fsck) else { print("  (e2fsck missing, skipped)"); return }
+    let (code, out) = run(e2fsck, ["-fn", image])
+    ok(code == 0 && !out.contains("Fix?") && !out.contains("checksum"), "\(what): e2fsck exit \(code)\n\(out.prefix(1200))", line: line)
+}
+
+func utf8(_ s: String) -> [UInt8] { Array(s.utf8) }
+
+/// ext4: create, write (contiguous, overwrite, hole), truncate, mkdir, symlinks, rename, hard link, unlink.
+func writerExt4() throws {
+    let path = try tmpCopy("ext4.img")
+    let dev = try FileBlockDevice(path: path, writable: true)
+    let w = try Ext4Writer(device: dev)
+    let dir = try w.fs.inode(at: "/dir").id
+    let before = w.freeBlocks
+    let n = try w.createFile(in: 2, name: utf8("new.txt"))
+    try w.write(n, offset: 0, yesPattern(10_000))
+    try w.write(n, offset: 9_990, Data("!!!".utf8))
+    try w.write(n, offset: 100_000, Data("tail".utf8))
+    eq(w.freeBlocks, before - 4, "four blocks allocated (3, then one past a hole)")
+    let m = try w.makeDirectory(in: dir, name: utf8("sub"))
+    _ = try w.makeSymlink(in: m, name: utf8("l"), target: utf8("hello.txt"))
+    _ = try w.makeSymlink(in: m, name: utf8("long"), target: utf8(String(repeating: "ab/", count: 20)))
+    let big = try w.createFile(in: 2, name: utf8("big2.bin"), perm: 0o600)
+    try w.write(big, offset: 0, Data(count: 3_000_000))
+    eq(try w.inode(big).blocks512, 733 * 8, "i_blocks: 733 data blocks, one extent in the inode")
+    try w.truncate(big, to: 5000)
+    try w.rename(utf8("new.txt"), in: 2, to: utf8("renamed.txt"), in: dir)
+    try w.rename(utf8("sub"), in: dir, to: utf8("sub2"), in: 2)
+    let hard = try w.entry(in: 2, name: utf8("big2.bin"))!
+    try w.link(hard.inode, to: m, name: utf8("hard"))
+    eq(try w.inode(hard.inode).links, 2, "hard link count")
+    try w.unlink(in: 2, name: utf8("big2.bin"))
+    eq(try w.inode(hard.inode).links, 1, "link count after unlink")
+    let freeBefore = w.freeInodes
+    try w.unlink(in: 2, name: utf8("empty.txt"))
+    eq(w.freeInodes, freeBefore + 1, "unlinked inode freed")
+    fails(POSIXError(.ENOENT), "rename a missing name") { try w.rename(utf8("nope"), in: 2, to: utf8("x"), in: 2) }
+    fails(POSIXError(.ENOTEMPTY), "rmdir a non-empty directory") { try w.removeDirectory(in: 2, name: utf8("sub2")) }
+    fails(POSIXError(.EEXIST), "create twice") { try w.createFile(in: 2, name: utf8("hello.txt")) }
+    try w.close()
+
+    let fs = try Ext4(device: try FileBlockDevice(path: path))
+    ok(!fs.needsRecovery, "cleanly unmounted")
+    var tail = Data(yesPattern(10_000)[9_990...]); tail.replaceSubrange(0..<3, with: Data("!!!".utf8))
+    eq(try fs.read("/dir/renamed.txt", offset: 9_990, length: 10), tail, "overwritten range")
+    eq(try fs.read("/dir/renamed.txt", offset: 100_000), Data("tail".utf8), "sparse tail")
+    eq(try fs.read("/dir/renamed.txt", offset: 20_000, length: 10), Data(count: 10), "hole reads as zeros")
+    eq(try fs.read("/sub2/hard").count, 5000, "truncated file via its hard link")
+    eq(String(decoding: try fs.readLink("/sub2/l"), as: UTF8.self), "hello.txt", "fast symlink")
+    eq(String(decoding: try fs.readLink("/sub2/long"), as: UTF8.self), String(repeating: "ab/", count: 20), "slow symlink")
+    fails(Ext4Error.notFound("/empty.txt"), "unlinked file is gone") { try fs.read("/empty.txt") }
+    fsckClean(path, "writerExt4")
+}
+
+/// ext3 (block-mapped): singly and doubly indirect blocks, truncate frees them, rename across directories.
+func writerExt3() throws {
+    let path = try tmpCopy("ext3.img")
+    let w = try Ext4Writer(device: try FileBlockDevice(path: path, writable: true))
+    let dir = try w.fs.inode(at: "/dir").id
+    let n = try w.createFile(in: dir, name: utf8("new.bin"))
+    try w.write(n, offset: 0, Data(count: 300_000))
+    try w.write(n, offset: 299_990, Data(repeating: 7, count: 10))
+    eq(try w.inode(n).blocks512, (293 + 3) * 2, "293 data blocks + 3 indirect blocks in i_blocks")
+    try w.truncate(n, to: 1500)
+    eq(try w.inode(n).blocks512, 4, "two direct blocks left")
+    let s = try w.makeDirectory(in: dir, name: utf8("s"))
+    try w.rename(utf8("new.bin"), in: dir, to: utf8("moved.bin"), in: s)
+    try w.close()
+    let fs = try Ext4(device: try FileBlockDevice(path: path))
+    eq(try fs.read("/dir/s/moved.bin").count, 1500, "ext3 truncated size")
+    eq(try fs.read("/dir/s/moved.bin", offset: 1000), Data(count: 500), "truncated content")
+    fsckClean(path, "writerExt3")
+}
+
+/// A transaction left by a crash (legacy journal format) is replayed at open.
+func journalReplay() throws {
+    let path = try tmpCopy("ext4.img")
+    let dev = try FileBlockDevice(path: path, writable: true)
+    let fs = try Ext4(device: dev)
+    let j0 = try fs.extents(try fs.inode(8))[0].physical
+    var sb = try dev.read(offset: 1024, length: 1024)
+    sb.replaceSubrange(0x78..<0x80, with: utf8("replayed"))
+    sb.set32(0x3FC, 0); sb.set32(0x3FC, Crc32c.checksum(Data(sb.prefix(0x3FC))))
+    var block0 = try dev.read(offset: 0, length: Int(bs4)); block0.replaceSubrange(1024..<2048, with: sb)
+    var desc = Data(count: Int(bs4)); desc.setBE32(0, 0xC03B_3998); desc.setBE32(4, 1); desc.setBE32(8, 1)
+    desc.setBE32(12, 0); desc.setBE32(16, 8); desc.replaceSubrange(20..<36, with: sb[0x68..<0x78])
+    var commit = Data(count: Int(bs4)); commit.setBE32(0, 0xC03B_3998); commit.setBE32(4, 2); commit.setBE32(8, 1)
+    var jsb = try dev.read(offset: j0 * bs4, length: Int(bs4)); jsb.setBE32(0x1C, 1)
+    try dev.write(offset: j0 * bs4, jsb)
+    try dev.write(offset: (j0 + 1) * bs4, desc); try dev.write(offset: (j0 + 2) * bs4, block0); try dev.write(offset: (j0 + 3) * bs4, commit)
+    let w = try Ext4Writer(device: dev)
+    eq(w.recoveredTransactions, 1, "one transaction replayed")
+    eq(try w.fs.inode(2).type, .directory, "root still readable")
+    try w.close()
+    eq(try Ext4(device: dev).volumeName, "replayed", "replayed superblock")
+    fsckClean(path, "journalReplay")
+}
+
+/// Our checksum-v3 transaction format is replayed by e2fsck's own recovery.
+func journalCsum3() throws {
+    guard FileManager.default.fileExists(atPath: e2fsck) else { return }
+    let path = try tmpCopy("ext4.img")
+    let dev = try FileBlockDevice(path: path, writable: true)
+    let fs = try Ext4(device: dev)
+    let j0 = try fs.extents(try fs.inode(8))[0].physical
+    var jsb = try dev.read(offset: j0 * bs4, length: Int(bs4))   // 64-bit + checksum v3, as modern Linux makes journals
+    jsb.setBE32(0x28, 0x12); jsb.set8(0x50, 4); jsb.setBE32(0xFC, 0); jsb.setBE32(0xFC, Ext4Journal.sbChecksum(jsb))
+    try dev.write(offset: j0 * bs4, jsb)
+    let w = try Ext4Writer(device: dev)
+    guard var j = w.journal else { ok(false, "journal opened"); return }
+    var sb = try dev.read(offset: 1024, length: 1024)
+    sb.replaceSubrange(0x78..<0x80, with: utf8("csum3!\0\0"))
+    sb.set32(0x3FC, 0); sb.set32(0x3FC, Crc32c.checksum(Data(sb.prefix(0x3FC))))
+    var block0 = try dev.read(offset: 0, length: Int(bs4)); block0.replaceSubrange(1024..<2048, with: sb)
+    let entries = try j.writeTransaction([(0, block0)])   // written, not checkpointed: as after a crash
+    eq(entries.count, 1, "one journaled block")
+    let (code, out) = run(e2fsck, ["-fy", path])
+    ok(out.contains("recovering journal") && !out.contains("checksum") && !out.contains("rror"), "e2fsck replays our csum3 transaction (exit \(code))\n\(out.prefix(1200))")
+    eq(try Ext4(device: dev).volumeName, "csum3!", "replayed volume name")
+}
+
+
+// MARK: - bisect helper (temporary): VOLTARA_BISECT=1 runs each writer operation alone against e2fsck
+func bisect() {
+    let steps: [(String, (Ext4Writer, UInt32) throws -> Void)] = [
+        ("createFile", { w, _ in _ = try w.createFile(in: 2, name: utf8("a.txt")) }),
+        ("write", { w, _ in let n = try w.createFile(in: 2, name: utf8("a.txt")); try w.write(n, offset: 0, Data(count: 10_000)) }),
+        ("mkdir", { w, dir in _ = try w.makeDirectory(in: dir, name: utf8("s")) }),
+        ("symlink", { w, dir in _ = try w.makeSymlink(in: dir, name: utf8("s"), target: utf8("hello.txt")) }),
+        ("longsymlink", { w, dir in _ = try w.makeSymlink(in: dir, name: utf8("s"), target: utf8(String(repeating: "ab/", count: 20))) }),
+        ("rename", { w, dir in try w.rename(utf8("hello.txt"), in: 2, to: utf8("h2.txt"), in: dir) }),
+        ("link", { w, dir in let e = try w.entry(in: 2, name: utf8("hello.txt"))!; try w.link(e.inode, to: dir, name: utf8("h2.txt")) }),
+        ("unlink", { w, _ in try w.unlink(in: 2, name: utf8("empty.txt")) }),
+        ("unlink+keep", { w, _ in let n = try w.unlink(in: 2, name: utf8("empty.txt"), keepInode: true); try w.release(n) }),
+        ("truncate", { w, _ in let e = try w.entry(in: 2, name: utf8("big.txt"))!; try w.truncate(e.inode, to: 5000) }),
+        ("many-create", { w, _ in for i in 0..<300 { _ = try w.createFile(in: 2, name: utf8("f\(i)")) } }),
+        ("many-create+rm", { w, _ in for i in 0..<300 { _ = try w.createFile(in: 2, name: utf8("f\(i)")) }; for i in 0..<300 { try w.unlink(in: 2, name: utf8("f\(i)")) } }),
+        ("rmdir", { w, dir in _ = try w.makeDirectory(in: dir, name: utf8("s")); try w.removeDirectory(in: dir, name: utf8("s")) }),
+        ("rename-dir", { w, dir in try w.rename(utf8("nested"), in: dir, to: utf8("n2"), in: 2); try w.rename(utf8("n2"), in: 2, to: utf8("nested"), in: dir) }),
+        ("setmode", { w, _ in let e = try w.entry(in: 2, name: utf8("hello.txt"))!; try w.setMode(e.inode, 0o600); try w.setTimes(e.inode, access: Date(), modification: Date()) }),
+        ("write-many", { w, _ in let n = try w.createFile(in: 2, name: utf8("a.txt")); try w.write(n, offset: 0, Data(count: 300_000)) }),
+    ]
+    for (name, step) in steps {
+        let dst = "/tmp/bisect-\(name).img"
+        try? FileManager.default.removeItem(atPath: dst)
+        try! FileManager.default.copyItem(atPath: fixtures.appendingPathComponent("ext4.img").path, toPath: dst)
+        let w = try! Ext4Writer(device: try! FileBlockDevice(path: dst, writable: true))
+        let dir = try! w.fs.inode(at: "/dir").id
+        do { try step(w, dir); try w.close() } catch { print("FAIL \(name): threw \(error)"); continue }
+        let (code, out) = run(e2fsck, ["-fn", dst])
+        let problems = out.split(separator: "\n").filter { !$0.hasPrefix("Pass") && !$0.hasPrefix("e2fsck") && !$0.hasPrefix("voltara") && !$0.isEmpty }
+        print("\(code == 0 ? "ok  " : "FAIL") \(name)\(problems.isEmpty ? "" : "\n      " + problems.prefix(8).joined(separator: "\n      "))")
+    }
+    exit(0)
+}
+if ProcessInfo.processInfo.environment["VOLTARA_BISECT"] != nil { bisect() }
+
+
+/// An htree directory as Linux builds it (e2fsck -D indexes /many): we rewrite it linearly and e2fsck stays happy.
+func writerIndexedDirectory() throws {
+    guard FileManager.default.fileExists(atPath: e2fsck) else { return }
+    let path = try tmpCopy("ext4.img")
+    let (code, out) = run(e2fsck, ["-fDy", path])
+    ok(code <= 1 && out.contains("Optimizing"), "e2fsck indexed the directories: \(out.suffix(300))")
+    let probe = try Ext4(device: try FileBlockDevice(path: path))
+    ok(try probe.inode(at: "/many").isIndexedDir, "/many is an htree now")
+    eq(try probe.list("/many").count, 999, "reader lists the indexed directory")
+    let w = try Ext4Writer(device: try FileBlockDevice(path: path, writable: true))
+    let many = try w.fs.inode(at: "/many").id
+    let n = try w.createFile(in: many, name: utf8("new.txt"))
+    try w.write(n, offset: 0, Data("after indexing".utf8))
+    try w.unlink(in: many, name: utf8("f0001"))
+    try w.close()
+    let fs = try Ext4(device: try FileBlockDevice(path: path))
+    ok(!(try fs.inode(at: "/many").isIndexedDir), "index dropped on rewrite")
+    eq(try fs.list("/many").count, 999, "999 entries after +1/-1")
+    eq(try fs.read("/many/new.txt"), Data("after indexing".utf8), "file in the rewritten directory")
+    fsckClean(path, "writerIndexedDirectory")
+}
+
+/// Crash between the commit block and the checkpoint: the next open replays the committed operation.
+func writerCrashAfterCommit() throws {
+    let path = try tmpCopy("ext4.img")
+    let crashed = try Ext4Writer(device: try FileBlockDevice(path: path, writable: true))
+    let dir = try crashed.fs.inode(at: "/dir").id
+    let n = try crashed.createFile(in: dir, name: utf8("survives.txt"))
+    try crashed.write(n, offset: 0, Data("committed".utf8))
+    let freeInodes = crashed.freeInodes
+    fails(POSIXError(.EEXIST), "name taken") { try crashed.createFile(in: dir, name: utf8("survives.txt")) }
+    eq(crashed.freeInodes, freeInodes, "failed operation rolled back in memory")
+    crashed.crashAfterCommit = true
+    failsAny("simulated crash") { try crashed.write(n, offset: 4096, Data("lost?".utf8)) }
+    let w = try Ext4Writer(device: try FileBlockDevice(path: path, writable: true))
+    eq(w.recoveredTransactions, 1, "the committed transaction is replayed")
+    eq(try w.fs.read("/dir/survives.txt", offset: 4096), Data("lost?".utf8), "committed data survived the crash")
+    eq(try w.fs.read("/dir/survives.txt", offset: 9, length: 4087).count, 4087, "hole between the writes")
+    try w.close()
+    fsckClean(path, "writerCrashAfterCommit")
+}
+
+/// The FSKit glue without the kernel: create → write → stat → rename → remove → reclaim → unmount on a copy, then e2fsck.
+func volumeWrite() throws {
+    let path = try tmpCopy("ext4.img")
+    let volume = try Ext4Volume(device: try FileBlockDevice(path: path, writable: true), writable: true)
+    var root: FSItem!, dir: FSItem!, file: FSItem!
+    volume.activate(options: kernelObject(FSTaskOptions.self)) { r, e in root = r; ok(e == nil, "activate: \(String(describing: e))") }
+    volume.lookupItem(named: FSFileName(string: "dir"), inDirectory: root) { f, n, e in dir = f; ok(e == nil && n?.string == "dir", "lookup dir: \(String(describing: e))") }
+    // The kernel normally builds request/option objects and their `init()` is unavailable to modules: allocate through the runtime instead.
+    func kernelObject<T: NSObject>(_ type: T.Type) -> T { class_createInstance(type, 0) as! T }
+    volume.createItem(named: FSFileName(string: "glue.txt"), type: .file, inDirectory: dir, attributes: kernelObject(FSItem.SetAttributesRequest.self)) { f, n, e in
+        file = f; ok(e == nil && n?.string == "glue.txt" && f?.inode.size == 0, "createItem: \(String(describing: e))")
+    }
+    volume.write(contents: Data(repeating: 0x5A, count: 10_000), to: file, at: 0) { n, e in eq(n, 10_000, "write count"); ok(e == nil, "write: \(String(describing: e))") }
+    volume.getAttributes(kernelObject(FSItem.GetAttributesRequest.self), of: file) { a, _ in eq(a?.size, 10_000, "size after write via a stale item handle") }
+    volume.lookupItem(named: FSFileName(string: "glue.txt"), inDirectory: dir) { f, _, e in eq(f?.inode.size, 10_000, "size after write via lookup"); _ = e }
+    // A request the kernel built marks the wanted fields valid; an empty one is a no-op.
+    volume.setAttributes(kernelObject(FSItem.SetAttributesRequest.self), on: file) { a, e in ok(e == nil, "setAttributes no-op: \(String(describing: e))"); eq(a?.size, 10_000, "untouched size") }
+    volume.renameItem(file, inDirectory: dir, named: FSFileName(string: "glue.txt"), to: FSFileName(string: "renamed.txt"), inDirectory: root, overItem: nil) { n, e in ok(e == nil && n?.string == "renamed.txt", "rename: \(String(describing: e))") }
+    volume.removeItem(file, named: FSFileName(string: "renamed.txt"), fromDirectory: root) { e in ok(e == nil, "removeItem: \(String(describing: e))") }
+    volume.reclaimItem(file) { e in ok(e == nil, "reclaim: \(String(describing: e))") }
+    volume.unmount {}
+    let fs = try Ext4(device: try FileBlockDevice(path: path))
+    ok(!fs.needsRecovery, "unmount left the volume clean")
+    fails(Ext4Error.notFound("/renamed.txt"), "removed file is gone") { try fs.read("/renamed.txt") }
+    eq(fs.freeInodeCount, try Ext4(device: try FileBlockDevice(path: fixtures.appendingPathComponent("ext4.img").path)).freeInodeCount, "inode freed on reclaim")
+    fsckClean(path, "volumeWrite")
+}
+
 for (name, test) in tests {
     let before = failures
     do { try test() } catch { failures += 1; print("✘ \(name): threw \(error)") }
@@ -231,14 +504,3 @@ for (name, test) in tests {
 }
 print(failures == 0 ? "all \(tests.count) tests passed" : "\(failures) failure(s)")
 exit(failures == 0 ? 0 : 1)
-
-// MARK: - FSKit glue (everything that works without fskitd)
-
-func volumeGlue() throws {
-    let volume = try Ext4Volume(fs: try image("ext4.img"))
-    eq(volume.name.string, "voltara", "volume name")
-    eq(volume.volumeStatistics.totalBlocks, 2048, "statfs blocks")
-    eq(volume.volumeStatistics.blockSize, 4096, "statfs block size")
-    ok(volume.supportedVolumeCapabilities.supportsSymbolicLinks && volume.supportedVolumeCapabilities.caseFormat == .sensitive, "capabilities")
-    eq(volume.maximumNameLength, 255, "pathconf name length")
-}

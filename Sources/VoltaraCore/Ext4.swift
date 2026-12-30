@@ -40,6 +40,7 @@ public struct DirEntry: Sendable, Equatable {
     public let name: [UInt8]
     public var type: FileType
     public var nameString: String { String(decoding: name, as: UTF8.self) }
+    public init(inode: UInt32, name: [UInt8], type: FileType) { self.inode = inode; self.name = name; self.type = type }
 }
 
 public struct Inode: Sendable {
@@ -130,8 +131,16 @@ public struct Ext4: Sendable {
     public let needsRecovery: Bool
 
     public let inodesCount: UInt32
-    private let firstDataBlock: UInt32, blocksPerGroup: UInt32, inodesPerGroup: UInt32, descSize: UInt32
-    private let hasFiletype: Bool, hasHugeFile: Bool, has64Bit: Bool
+    let firstDataBlock: UInt32, blocksPerGroup: UInt32, inodesPerGroup: UInt32, descSize: UInt32
+    let hasFiletype: Bool, hasHugeFile: Bool, has64Bit: Bool
+    /// crc32c seed for every checksum below the superblock (`metadata_csum_seed` feature), 0 when checksums are off.
+    public let csumSeed: UInt32
+    public var hasMetadataCsum: Bool { csumSeed != 0 }
+    /// Block groups on the device: ceil((blocks + first_data_block) / blocks_per_group).
+    public var groups: UInt32 {
+        let bpg = UInt64(blocksPerGroup)
+        return UInt32((blockCount + UInt64(firstDataBlock) + bpg - 1) / bpg)
+    }
 
     public init(device: any BlockDevice) throws {
         self.device = device
@@ -164,6 +173,7 @@ public struct Ext4: Sendable {
         freeInodeCount = sb.u32(0x10)
         hasJournal = sb.u32(0x5C) & 0x8 != 0
         volumeName = String(decoding: (0..<16).map { sb.u8(0x78 + $0) }.prefix(while: { $0 != 0 }), as: UTF8.self)
+        csumSeed = roCompat & 0x400 != 0 ? sb.u32(0x270) : 0   // RO_COMPAT_METADATA_CSUM → s_checksum_seed
         let hex = (0..<16).map { String(format: "%02x", sb.u8(0x68 + $0)) }.joined()
         uuidString = "\(hex.prefix(8))-\(hex.dropFirst(8).prefix(4))-\(hex.dropFirst(12).prefix(4))-\(hex.dropFirst(16).prefix(4))-\(hex.dropFirst(20))"
     }
@@ -203,12 +213,24 @@ public struct Ext4: Sendable {
         for b in stride(from: 0, to: data.count, by: bs) {
             // htree index nodes and fully-empty blocks start with a zero inode whose rec_len spans the block: skip.
             if data.u32(b) == 0 && Int(data.u16(b + 4)) >= bs { continue }
-            out += try Self.parseDirents(data, from: b, to: b + bs)
+            out += try Self.parseDirents(data, from: b, to: b + Self.chainEnd(data, b, bs))
         }
         if !hasFiletype {   // ancient layout: no file_type in dirents, look it up in the inode
             for i in out.indices { out[i].type = try inode(out[i].inode).type }
         }
         return out
+    }
+
+    /// Where the dirent chain of a directory block ends: at the block end, or before the 12-byte checksum tail Linux adds to every
+    /// directory block (metadata_csum), or before the 8-byte tail of an htree root block.
+    static func chainEnd(_ data: Data, _ b: Int, _ bs: Int) -> Int {
+        var o = 0
+        while o + 8 <= bs {
+            let rec = Int(data.u16(b + o + 4))
+            guard rec >= 8, rec % 4 == 0, o + rec <= bs else { break }
+            o += rec
+        }
+        return o == bs - 12 || o == bs - 8 ? o : bs
     }
 
     /// Inode number of `dir`'s ".." entry; the root is its own parent. Block 0 opens with ".", whose rec_len leads to "..".

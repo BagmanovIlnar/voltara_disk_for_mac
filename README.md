@@ -1,7 +1,7 @@
 # Voltara Disk
 
 Монтирование дисков и образов **ext2 / ext3 / ext4 на macOS** через FSKit — без kext, без macFUSE, без ядра.
-Одно приложение, один модуль ФС, Swift 6, ноль зависимостей. Только чтение.
+Одно приложение, один модуль ФС, Swift 6, ноль зависимостей. Чтение и запись.
 
 ```
 Voltara.app ── launcher (SwiftUI) ──► VoltaraFS.appex ──► FSKit ──► /Volumes/<метка>
@@ -12,10 +12,10 @@ Voltara.app ── launcher (SwiftUI) ──► VoltaraFS.appex ──► FSKit 
 
 | Часть | Состояние |
 |---|---|
-| Парсер ext2/3/4 (`VoltaraCore`) | ✅ работает: 7 проверок на образах `mke2fs` и синтетике, CLI |
-| Модуль FSKit (`VoltaraFS`) | ✅ собирается Xcode 27 без предупреждений, склейка проверена тестом; ⏳ регистрация и монтирование — только с подписью команды разработки |
+| Парсер ext2/3/4 (`VoltaraCore`) | ✅ 14 проверок на образах `mke2fs` и синтетике; каждая операция записи сверяется с `e2fsck` |
+| Запись (`Ext4Writer`) | ✅ create/write/truncate/mkdir/symlink/hard link/rename/unlink/rmdir, extents и indirect-блоки, журнал jbd2 (legacy и checksum v3), replay после сбоя, откат неудавшейся операции |
+| Модуль FSKit (`VoltaraFS`) | ✅ чтение и запись, склейка проверена тестом без ядра; ⏳ живое монтирование — только с подписью команды разработки |
 | Приложение (`Voltara.app`) | ✅ собирается и запускается; ⏳ монтирование из приложения — macOS 27+ (`FSClient.mountSingleVolume`) |
-| Запись | ✂️ не планируется в этой версии (`EROFS`) |
 
 ## Требования
 
@@ -62,7 +62,7 @@ Entitlement модуля restricted, поэтому система должна 
 
 Пока так — SIP и AMFI выключены для всей системы. Откат: `sudo nvram -d boot-args`, Recovery → `csrutil enable` → Full Security.
 
-Том всегда read-only, владелец файлов игнорируется (`FSVolumeAlwaysIgnoreOwnership`) — всё читается от текущего пользователя.
+Том монтируется на чтение и запись: Finder копирует файлы в обе стороны, удаляет, переименовывает. Владелец файлов игнорируется (`FSVolumeAlwaysIgnoreOwnership`): новые файлы пишутся от uid 0 и видны как ваши. Ресурс без записи (например, образ, открытый только для чтения) монтируется read-only.
 
 ## Настройка
 
@@ -78,28 +78,30 @@ Entitlement модуля restricted, поэтому система должна 
 
 Минимальная версия macOS — `deploymentTarget` в `project.yml` и `platforms` в `Package.swift`.
 
-## Что читается, что нет
+## Что умеет, чего нет
 
 | Есть | Нет |
 |---|---|
-| extents любой глубины, indirect blocks (ext2/3), 64-bit, flex_bg, metadata_csum, large_dir | **Запись** — все изменяющие операции возвращают `EROFS`, том монтируется с `readOnly` |
-| Каталоги: линейные и htree (читаются как линейные) | **bigalloc** (cluster-разметка) — `.recognized`, не монтируется |
-| Файлы, каталоги, symlink'и (fast/slow), жёсткие ссылки, дыры → нули | **Шифрование** (incompat `encrypt`) и другие неизвестные incompat-фичи — `.recognized` |
-| Игнорирование dirty-журнала (читаем как есть) | **Replay журнала**: после некорректного размонтирования данные могут быть неконсистентны — лучше подключать чисто отмонтированные тома |
-| Спецфайлы (устройства, FIFO, сокеты) видны, не открываются | Расширенные атрибуты, ACL, quotas — не экспортируются |
+| extents любой глубины, indirect blocks (ext2/3), 64-bit, flex_bg, metadata_csum, large_dir | **bigalloc** (cluster-разметка) — `.recognized`, не монтируется |
+| Каталоги линейные и htree (htree при первом изменении переписывается линейно — Linux это допускает, `e2fsck -D` строит индекс заново) | **Шифрование** (incompat `encrypt`), inline_data и другие неизвестные incompat-фичи — `.recognized` |
+| Журнал: replay незачекпоинченных транзакций при монтировании, запись каждой операции одной транзакцией jbd2 (форматы legacy и checksum v3) | Журнал checksum v1 (compat) и v2 — только чтение; fast commit — только чтение |
+| Запись: файлы, каталоги, symlink'и, жёсткие ссылки, дыры, усечение, откат неудавшейся операции | Расширенные атрибуты, ACL, quotas — не экспортируются; спецфайлы (устройства, FIFO, сокеты) видны, не создаются и не открываются |
 | Образы, slice'и, физические диски | GPT/MBR сам не парсит — slice даёт ядро |
 
-Логи модуля — Console.app, процесс `VoltaraFS`. Ошибки парсера: `corrupt`/`unsupported` с адресом, короткое чтение → `EIO`.
+Каждая операция — одна транзакция журнала, сразу же чекпоинтованная: сбой посреди операции теряет только её, committed-данные переживают сбой (проверено тестом). Логи модуля — Console.app, процесс `VoltaraFS`. Ошибки парсера: `corrupt`/`unsupported` с адресом, короткое чтение → `EIO`.
 
 ## Разработка
 
 ```sh
 sh Tests/Fixtures/make.sh          # образы ext4.img (8M, extents/64bit/csum) и ext3.img (2M, indirect)
-swift run voltara-test             # 7 проверок, exit 1 при провале (XCTest в CLT нет — harness свой)
+swift run voltara-test             # 14 проверок, exit 1 при провале (XCTest в CLT нет — harness свой)
+VOLTARA_BISECT=1 swift run voltara-test   # каждая операция записи отдельно → e2fsck -fn (нужен e2fsprogs)
 swift run voltara-ls Tests/Fixtures/ext4.img
 ```
 
-- `Sources/VoltaraCore/` — `BlockDevice` (файл, `/dev`, FSKit-устройство через `AlignedBlockDevice`) и `Ext4` (superblock → group descriptors → inode → extents/indirect → dirent, lookup пути, чтение). Не знает про FSKit и UI.
+Оракул для записи — `e2fsck -fn` из e2fsprogs (`brew install e2fsprogs`): после каждой операции копия образа должна проходить проверку без единого замечания; формат журнала сверяется тем, что `e2fsck` сам умеет replay наши транзакции.
+
+- `Sources/VoltaraCore/` — `BlockDevice` (файл, `/dev`, FSKit-устройство через `AlignedBlockDevice`), `Ext4` (чтение: superblock → group descriptors → inode → extents/indirect → dirent), `Ext4Writer` (запись: кэш блоков, аллокаторы битмапов, inode, `transaction` с откатом), `Ext4Files` (extent-деревья, indirect-блоки, запись/усечение), `Ext4Dirs` (каталоги, namespace-операции), `Ext4Journal` (jbd2: replay, commit, checkpoint), `Crc32c`. Ничего не знает про FSKit и UI.
 - `Sources/VoltaraFS/` — `Ext4FileSystem` (probe/load/unload/check), `Ext4Volume` (V1-протоколы FSKit, macOS 15.4+; на них же собраны модули Apple), `Ext4Item` (кэш по inode). `Ext4Extension.swift` — только для appex, исключён из SwiftPM-таргета.
 - `Sources/VoltaraApp/` — launcher: список ext-томов, «Open image…», Eject, статус модуля.
 - `plan.md` — что вырезано и почему, проверенные факты по FSKit, порядок работ и открытые вопросы (шаг 0).
